@@ -59,6 +59,20 @@ Lockfiles count as generated. Only programming languages count toward the "no te
 
 A branch checked out in a folder with uncommitted changes (say, an AI agent's worktree) is shown with them. The map reads a snapshot of that folder's files, made through a temporary index of its own, so the folder, its index and its branches are never touched. The snapshot's objects stay in the repo's object store until `git gc`. The branch picker marks such branches "uncommitted changes".
 
+## Driven from outside
+
+The app is meant to sit beside an agent session, so the agent can move it: `flyover show` (`bin/show.mjs`) posts a
+command to `POST /api/view`, and the server (`server/control.ts`) passes it to every open window over a server-sent
+event stream. A window carries it out in a fixed order (open the repo and branch and wait for the map, switch between
+changed files and the whole repo, then zoom) and answers with what it shows now. The first answer goes back to the
+command, so the agent learns where the view landed, or why it couldn't get there, and can say so. Windows also report
+where you've moved them, which is what `flyover status` reads.
+
+A push, not the page's regular check for new commits: the view moves while the agent is still talking about it. It
+only moves the view, never changes settings or the list of repos, so a confused agent can't do more than look in the
+wrong place. Agents learn the commands from the `/flyover-show` skill, the export's instructions and the import's last
+line, since one they don't know about never gets used.
+
 ## State
 
 Everything the app keeps is in `~/.code-flyover/`: `repos.json`, `settings.json`, `descriptions/<repo id>/<head>..<base>.json`, `reviews/<repo id>/<head>..<base>.json`, and `app-server.log` from the desktop app.

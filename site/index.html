@@ -212,13 +212,18 @@ footer .r{margin-left:auto}
       <div>
         <h2>Bring your own AI reviewer</h2>
         <p class="sub">The app never calls a model and needs no API key. An agent you run, such as Claude Code, writes the change descriptions and bug findings, and hands them over with two commands. The map labels them as AI-written so they never pass for the analyzer's own checks.</p>
+        <p class="sub">The agent can drive the map too. Ask it to show you something, or let it point at what it's explaining, and the window flies there: another branch, a file opened to read, a change or a finding.</p>
       </div>
 <pre><span class="c"># in Claude Code, inside the repo</span>
 /flyover-review
 
 <span class="c"># or with any agent that runs shell</span>
 flyover export &gt; input.md
-flyover import review.json</pre>
+flyover import review.json
+
+<span class="c"># point the window at something</span>
+flyover show --file src/api.ts --read
+flyover show --stay --finding 1</pre>
     </div>
   </section>
 

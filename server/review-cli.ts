@@ -134,6 +134,7 @@ function exportInput() {
       ? `This includes the uncommitted changes in ${a.uncommitted}, as a snapshot of its files (headSha ${a.headSha}; no branch points at it). If those files change before you import, the import says so: export again. Write one JSON file, then run \`flyover import <file>\` in the repo (or pass the repo's folder after the file).`
       : `Head commit ${a.headSha}. Write one JSON file, then run \`flyover import <file>\` in the repo (or pass the repo's folder after the file).`,
     'The import checks the file against this commit and tells you what it dropped; fix the file and import again until it reports nothing dropped.',
+    'Then, if `flyover status` shows a window open, point it at the most serious finding with `flyover show --finding <n>` (numbered from 1, in the order you wrote them). `flyover show` moves the window to any repo, branch, file, change or finding while you talk the user through it.',
     '',
     '## The file to write',
     '',
@@ -309,6 +310,7 @@ function importReview() {
     }
   }
   console.log(`Saved for ${file.head} against ${file.base}. The app shows it within a few seconds, without moving the map.`)
+  console.log(`To point the open window at a finding or change: flyover show --finding <n> (or --change <n>); flyover show --help for more.`)
 }
 
 const command = args.shift()

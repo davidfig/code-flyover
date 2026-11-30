@@ -14,6 +14,8 @@ its date and start a fresh Unreleased above it.
 
 - `flyover show` lets an agent or a script move the open window: another repo, branch or base, a file to zoom to or
   read, a change card or a finding. `flyover status` says what the window is showing. Both are on the local API too.
+- A `/flyover-show` Claude Code skill, installed with `/flyover-review`, so a session points the window at what it's
+  explaining, or at what you ask to see. `/flyover-review` now ends by showing the most serious finding.
 
 ### Changed
 

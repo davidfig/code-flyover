@@ -95,13 +95,14 @@ flyover import review.json [folder]
 
 ### With Claude Code
 
-A ready-made [Claude Code](https://claude.com/claude-code) skill walks a session through export, review and import. In the desktop app, choose **Install Claude Code Skill…** (in the Code Flyover menu on macOS, File on Windows and Linux). It installs the `/flyover-review` skill in `~/.claude/skills/`, and a `flyover` command that runs the app's own copy (`~/.local/bin/flyover` on macOS and Linux; on Windows `~/.code-flyover/bin/flyover.cmd`, added to your PATH). Run it again after updating the app. From a checkout, link the skill in once instead:
+A ready-made [Claude Code](https://claude.com/claude-code) skill walks a session through export, review and import. In the desktop app, choose **Install Claude Code Skill…** (in the Code Flyover menu on macOS, File on Windows and Linux). It installs the `/flyover-review` and `/flyover-show` skills in `~/.claude/skills/`, and a `flyover` command that runs the app's own copy (`~/.local/bin/flyover` on macOS and Linux; on Windows `~/.code-flyover/bin/flyover.cmd`, added to your PATH). Run it again after updating the app. From a checkout, link the skill in once instead:
 
 ```bash
 ln -s "$PWD/skills/flyover-review" ~/.claude/skills/flyover-review
+ln -s "$PWD/skills/flyover-show" ~/.claude/skills/flyover-show
 ```
 
-Then, in a Claude Code session in the repo you're reviewing, run `/flyover-review`.
+Then, in a Claude Code session in the repo you're reviewing, run `/flyover-review`. `/flyover-show` needs no typing: a session uses it by itself to point the open window at what it's explaining, or when you ask it to show you something in Code Flyover (see [Driving the app](#driving-the-app)).
 
 ### What each file and folder is
 
@@ -114,7 +115,16 @@ Any agent that can run shell commands works: have it run `flyover export`, follo
 ## Driving the app
 
 An agent (or a script) can move the open window while you watch: switch the repo, branch, base or starting commit, zoom
-to a file or folder, open one to read, or go to a change card or finding.
+to a file or folder, open one to read, or go to a change card or finding. Ask it to "show me that in Code Flyover", or
+let it point at what it's explaining as it walks you through a branch.
+
+Claude Code learns this from the `/flyover-show` skill (installed with the others, see [With Claude Code](#with-claude-code)).
+Any other agent needs telling once, in its instructions file (such as `AGENTS.md`) or the prompt:
+
+> Code Flyover is open beside you. To show me something, run `flyover show` (`flyover show --help` lists the options)
+> and read what it prints. Use `flyover status` to see what I'm looking at.
+
+The commands:
 
 ```bash
 flyover show                                # the repo you're in, on the branch checked out there
@@ -181,7 +191,7 @@ There's no build step: the server is Vite with a small API (`vite.config.ts`, `s
 | `web/` | The map: layout, WebGL rendering, GPU text (`web/text/`), the side panel |
 | `shared/` | Types shared by the server and the page |
 | `src-tauri/` | The desktop app |
-| `skills/` | The Claude Code skill |
+| `skills/` | The Claude Code skills: `/flyover-review` and `/flyover-show` |
 
 [docs/design.md](docs/design.md) explains how the map, the checks and the descriptions work, and why.
 
