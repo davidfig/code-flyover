@@ -1,4 +1,4 @@
-import type { Analysis, ChangeSet, Finding, RepoNotes, Review } from '../shared/types.ts'
+import type { Analysis, ChangeSet, Finding, RepoNotes, Review, ViewCommand, ViewResult, ViewState } from '../shared/types.ts'
 import { esc, ZoomMap, type Level } from './map.ts'
 import { roleOf, type MapNode } from './layout.ts'
 import { picker, type Picker } from './picker.ts'
@@ -265,8 +265,22 @@ async function loadPrs(repo: Repo) {
 }
 
 let routing = 0
-/** Opens what the URL's hash names, filling in a repo and branch if it leaves them out. */
+/** Waiting for the hash's view to be open (a command from outside, see onViewCommand). */
+const routeWaiters: (() => void)[] = []
+/** Opens what the URL's hash names; once nothing else is on the way, tells whoever's waiting. */
 async function route() {
+  const hash = location.hash
+  const opening = openRoute()
+  const mine = routing
+  await opening
+  // It moved on meanwhile (filling in a branch, or another pick): the route for that tells them.
+  if (location.hash !== hash || routing !== mine) return
+  for (const done of routeWaiters.splice(0)) done()
+  reportView()
+}
+
+/** Opens what the URL's hash names, filling in a repo and branch if it leaves them out. */
+async function openRoute() {
   const seq = ++routing
   const p = hashState()
   if (!repos.length) {
@@ -441,6 +455,133 @@ async function stayLive() {
   }
 }
 
+// ---------- driven from outside (server/control.ts, `flyover show`) ----------
+
+/** What's on screen, for GET /api/view: sent after every move, and with each answer to a command. */
+function viewState(): ViewState | undefined {
+  if (!current) return undefined
+  const ready = sinceReady()
+  const crumb = lastTrail[lastTrail.length - 1]
+  return {
+    repo: current.repo.id,
+    repoName: current.repo.name,
+    repoPath: current.repo.path,
+    head: current.head,
+    base: current.base,
+    since: current.since,
+    headSha: ready ? analysis.headSha : undefined,
+    whole: settings.showUnchanged,
+    view: ready && crumb && crumb.kind !== 'root' ? crumb.path : undefined,
+    selected: ready ? map?.selected?.path : undefined,
+    changes: ready ? analysis.changes?.items.length ?? 0 : 0,
+    findings: ready ? allFindings().length : 0,
+  }
+}
+
+const tellServer = (answer: { id?: string } & ViewResult) =>
+  fetch('/api/view/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(answer) }).catch(() => {})
+
+let reportTimer: ReturnType<typeof setTimeout> | undefined
+/** Where this window is now, once it settles: only the window you're using reports, so it's the one the server knows. */
+function reportView() {
+  clearTimeout(reportTimer)
+  reportTimer = setTimeout(() => {
+    if (document.visibilityState === 'visible' && document.hasFocus()) void tellServer({ ok: true, state: viewState() })
+  }, 400)
+}
+
+/** Opens a repo, branch, base or starting commit as the pickers would, and waits for its map. */
+async function openView(cmd: ViewCommand): Promise<string | undefined> {
+  const repo = cmd.repo ?? current?.repo.id
+  if (!repo) return 'No repo is open: say which one'
+  const sameRepo = repo === current?.repo.id
+  const head = cmd.head ?? (sameRepo ? current?.head : undefined)
+  const sameHead = sameRepo && head === current?.head
+  // As the pickers do: a new branch starts against the default base, and a new base from the whole branch.
+  const base = cmd.base ?? (sameHead && current?.base !== branchList?.base ? current?.base : undefined)
+  const since = cmd.since ?? (sameHead && cmd.base === undefined ? current?.since : undefined)
+  const p = new URLSearchParams({ repo })
+  if (head) p.set('head', head)
+  if (base) p.set('base', base)
+  if (since) p.set('since', since)
+  const ready = !!current && sinceReady()
+  if (ready && p.toString() === hashState().toString()) return
+  const open = new Promise<void>((done) => routeWaiters.push(done))
+  const unchanged = p.toString() === location.hash.slice(1)
+  go(repo, head, base || undefined, since || undefined)
+  if (unchanged) void route() // no hashchange, but the map isn't there yet: open it again
+  await open
+  if (!sinceReady()) {
+    const body = $('#panel-body')
+    return (body.querySelector('.error')?.textContent ?? body.textContent ?? '').trim() || 'Couldn’t open it'
+  }
+}
+
+/** Zooms to a file or folder; reading it opens it full width. */
+function showFile(path: string, read: boolean): string | undefined {
+  const n = map.nodeFor(path)
+  if (!n || n.kind === 'root') return `${path} isn’t on the map${map.wholeRepo ? '' : ' (only changed files are on it: show the whole repo, --whole)'}`
+  if (n.kind === 'file') map.select(n)
+  if (read) map.readBox(n)
+  else map.zoomTo([n])
+  if (n.path !== path) return `${path} isn’t on the map${map.wholeRepo ? '' : ' (only changed files are on it: show the whole repo, --whole)'}: showing ${n.path}, the closest folder`
+}
+
+/** A command from outside: does each part in turn, and answers with what's showing now. */
+async function onViewCommand(cmd: ViewCommand & { id: string }) {
+  const notes: string[] = []
+  let ok = true
+  const fail = (m: string) => {
+    ok = false
+    notes.push(m)
+  }
+  try {
+    const nav = cmd.repo !== undefined || cmd.head !== undefined || cmd.base !== undefined || cmd.since !== undefined
+    const err = nav || !sinceReady() ? await openView(cmd) : undefined
+    if (err) fail(err)
+    else {
+      // A map just made fits itself to the window once the panel beside it is drawn: let it, then move.
+      // (Frames don't run in a hidden window, so not waiting long for them.)
+      if (nav) await new Promise((r) => (requestAnimationFrame(() => requestAnimationFrame(r)), setTimeout(r, 150)))
+      if (cmd.whole !== undefined && cmd.whole !== settings.showUnchanged) setWholeRepo(cmd.whole)
+      if (cmd.fit) $('#fit').click()
+      if (cmd.file) {
+        const m = showFile(cmd.file, !!cmd.read)
+        if (m) fail(m)
+      }
+      if (cmd.change !== undefined) {
+        const n = analysis.changes?.items.length ?? 0
+        if (cmd.change > n) fail(n ? `There are ${n} changes` : 'This branch has no change descriptions')
+        else goToChange(cmd.change - 1)
+      }
+      if (cmd.finding !== undefined) {
+        const n = allFindings().length
+        if (cmd.finding > n) fail(n ? `There are ${n} findings` : 'There are no findings')
+        else goToFinding(cmd.finding - 1)
+      }
+    }
+    // Answered once the view has flown there, so the answer says where it ended up.
+    if (cmd.file || cmd.change || cmd.finding || cmd.fit) await new Promise((r) => setTimeout(r, 800))
+  } catch (e) {
+    fail(e instanceof Error ? e.message : String(e))
+  }
+  void tellServer({ id: cmd.id, ok, message: notes.join('. ') || undefined, state: viewState() })
+}
+
+/** Listens for commands; the browser reconnects by itself when the server restarts. */
+function listenForCommands() {
+  const events = new EventSource('/api/view/events')
+  events.addEventListener('view', (e) => {
+    let cmd: ViewCommand & { id: string }
+    try {
+      cmd = JSON.parse((e as MessageEvent<string>).data)
+    } catch {
+      return
+    }
+    void onViewCommand(cmd)
+  })
+}
+
 // Uncaught errors go to the server's output too: in the desktop app there's no console to read them in.
 const report = (message: string) => {
   try {
@@ -598,6 +739,8 @@ async function main() {
   }
   window.addEventListener('hashchange', () => route())
   route()
+  listenForCommands()
+  window.addEventListener('focus', reportView)
 
   $('#settingsBtn').onclick = () => openSettings()
   for (const b of scopeButtons()) b.onclick = () => setWholeRepo(b.dataset.whole === '1')
@@ -860,7 +1003,10 @@ function goToFinding(i: number) {
   if (targets.length) map.zoomTo(targets, f.target?.edge, f.target?.focus)
 }
 
+let lastTrail: MapNode[] = []
 function showView(_level: Level, trail: MapNode[]) {
+  lastTrail = trail
+  reportView()
   const crumbs = $('#crumbs')
   crumbs.innerHTML = trail.map((n, i) => `<a data-i="${i}">${esc(n.kind === 'root' ? n.name : n.name)}</a>`).join('<i>/</i>')
   crumbs.querySelectorAll<HTMLElement>('a').forEach((el) => {

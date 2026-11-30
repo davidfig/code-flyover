@@ -8,6 +8,17 @@ its date and start a fresh Unreleased above it.
 
 ## Unreleased
 
+## 0.1.9 - 2026-11-30
+
+### Added
+
+- `flyover show` lets an agent or a script move the open window: another repo, branch or base, a file to zoom to or
+  read, a change card or a finding. `flyover status` says what the window is showing. Both are on the local API too.
+
+### Changed
+
+- Zooming to a change, a finding or a file stays put when the window is resized, rather than fitting the whole map again.
+
 ## 0.1.8 - 2026-11-25
 
 ### Added

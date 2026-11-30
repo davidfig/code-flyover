@@ -23,6 +23,7 @@ The command is `flyover` (on the PATH after Code Flyover's Install Claude Code S
 3. **Review the branch** as the export says, reading the repo beyond the diff where it matters.
 4. **Write the JSON file** in your scratch folder, with all four parts. `by` is your model id and "via Claude Code".
 5. **Import.** Run `flyover import <file>` in the repo (or pass the repo folder after the file). If it reports dropped hunk ids, uncovered hunks, unknown paths or undescribed files, fix the file and import again. If it says the branch moved, export again and redo the file.
-6. **Report** to the user in a few lines: how many changes and findings, the most serious finding in one sentence, and that the app is already showing them.
+6. **Point at it.** If `flyover status` shows a window open (`windows` above 0), run `flyover show --finding <n>` (with the same `--head` and `--base` you exported with) for the most serious finding (numbered from 1, the review's findings first, in the order you wrote them), so the map is already there. Don't open a window that isn't.
+7. **Report** to the user in a few lines: how many changes and findings, the most serious finding in one sentence, and that the app is already showing them.
 
 Don't commit anything. The import writes only to `~/.code-flyover`. The files' "what it is" lines and the folder sentences also go into the repo's own notes, so other branches show them too.

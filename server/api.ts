@@ -14,6 +14,10 @@
 // GET    /api/saved?repo=<id>&head=<ref>&base=<ref>    its saved descriptions, review and repo notes alone (the page checks for new ones)
 // GET    /api/commits?repo=<id>&head=<ref>&base=<ref>  the commits the analysis would read now (the page checks for new ones)
 // POST   /api/log        { message }                  the page's uncaught errors, printed to the server's output
+// GET    /api/view                                    what the open window shows, and how many are open (server/control.ts)
+// POST   /api/view       { path?, ...ViewCommand }    has every open window show a repo, branch, file or change (`flyover show`)
+// GET    /api/view/events                             a window's stream of those commands (server-sent events)
+// POST   /api/view/done  { id?, ok, message?, state } a window's answer to one, or where it's moved to
 // GET    /api/settings                                the settings every window shares (web/settingsStore.ts), or null
 // PUT    /api/settings   { codeFlyoverSettings, settings }  saves them
 // POST   /api/settings/export?path=<file.json>        writes the body (an exported settings file) where the save panel said
@@ -34,7 +38,8 @@ import { branchCommits, listFiles, readFiles, snapshot, startBefore, type Branch
 import { folderComments, openingComments } from './headers.ts'
 import { notesAt } from './notes.ts'
 import { pullNumbers } from './prs.ts'
-import type { Analysis, ChangeSet, Review } from '../shared/types.ts'
+import * as view from './control.ts'
+import type { Analysis, ChangeSet, Review, ViewCommand, ViewResult, ViewState } from '../shared/types.ts'
 
 export interface Repo {
   id: string
@@ -450,6 +455,52 @@ const need = (v: unknown, name: string): string => {
   return v
 }
 
+/**
+ * A command for the open windows, checked: a folder (`path`) stands for its repo, added if it's new, and the branch
+ * checked out there; a file given as a full path is made relative to the folder's top (a worktree's own top).
+ */
+function viewCommand(b: Record<string, unknown>): ViewCommand {
+  const cmd: ViewCommand = {}
+  const ref = (k: 'head' | 'base' | 'since') => {
+    const v = b[k]
+    if (v === undefined || v === null) return
+    if (typeof v !== 'string' || v.startsWith('-')) throw new HttpError(400, `Bad ${k}`)
+    cmd[k] = v
+  }
+  ref('head')
+  ref('base')
+  ref('since')
+  let top: string | null = null
+  if (typeof b.path === 'string' && b.path) {
+    const folder = path.resolve(b.path.replace(/^~(?=$|\/)/, os.homedir()))
+    cmd.repo = addRepo(folder).id
+    top = tryGit(folder, ['rev-parse', '--show-toplevel'])
+    if (cmd.head === undefined) cmd.head = tryGit(folder, ['branch', '--show-current']) || undefined
+  } else if (typeof b.repo === 'string' && b.repo) {
+    top = repoById(b.repo).path
+    cmd.repo = b.repo
+  }
+  if (typeof b.file === 'string' && b.file) {
+    let f = b.file
+    if (path.isAbsolute(f)) {
+      if (!top) throw new HttpError(400, `${f} is a full path: say which repo it's in (path or repo)`)
+      f = path.relative(top, f)
+      if (f.startsWith('..')) throw new HttpError(400, `${b.file} isn't in ${top}`)
+    }
+    cmd.file = f.split(path.sep).join('/').replace(/^\.\/|\/$/g, '')
+  }
+  if (typeof b.whole === 'boolean') cmd.whole = b.whole
+  if (b.read === true) cmd.read = true
+  if (b.fit === true) cmd.fit = true
+  for (const k of ['change', 'finding'] as const) {
+    if (b[k] === undefined || b[k] === null) continue
+    const n = Number(b[k])
+    if (!Number.isInteger(n) || n < 1) throw new HttpError(400, `${k} is a number from 1`)
+    cmd[k] = n
+  }
+  return cmd
+}
+
 /** Handles /api/* (the URL's path after /api). */
 export async function handle(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url ?? '/', 'http://localhost')
@@ -488,6 +539,17 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       const doc = settingsDoc(await rawBody(req))
       fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n')
       return send(200, { path: file })
+    }
+    if (route === 'GET /view') return send(200, { windows: view.windowCount(), state: view.lastState() })
+    if (route === 'GET /view/events') return view.listen(res)
+    if (route === 'POST /view') {
+      const command = viewCommand(await body(req))
+      return send(200, { ...(await view.send(command)), command })
+    }
+    if (route === 'POST /view/done') {
+      const b = await body(req)
+      view.report(typeof b.id === 'string' ? b.id : undefined, { ok: b.ok !== false, message: typeof b.message === 'string' ? b.message : undefined, state: (b.state as ViewState | undefined) ?? undefined } satisfies ViewResult)
+      return send(200, {})
     }
     if (route === 'GET /repos') return send(200, readRepos())
     if (route === 'POST /repos') return send(200, addRepo(need((await body(req)).path, 'path')))

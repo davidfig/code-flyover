@@ -691,6 +691,7 @@ export class ZoomMap {
     this.highlight = targets
     this.highlightEdge = edge ?? null
     this.zoomed = true
+    this.userMoved = true // a resize keeps it there, rather than fitting the whole map again
     this.camera.fit({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, FLY_MS())
     this.schedule()
   }
@@ -702,6 +703,7 @@ export class ZoomMap {
    */
   readBox(n: MapNode) {
     this.zoomed = true
+    this.userMoved = true
     this.highlight = []
     this.highlightEdge = null
     this.focus = false

@@ -3,6 +3,8 @@
 // flyover --serve:   only starts the server (the desktop app runs this, src-tauri/src/lib.rs).
 // flyover export …:  what an outside AI needs to describe and review a branch (server/review-cli.ts)
 // flyover import …:  saves what it wrote, for the app to show
+// flyover show …:    has the open window show a repo, branch, file or change (bin/show.mjs)
+// flyover status:    what the open window is showing
 //
 // Adds the git repo at [folder] (default: the current folder) to the app's list and opens it in the browser. Starts
 // the app's server on http://localhost:5197 first if it isn't running yet, and keeps it running (Ctrl-C stops it);
@@ -28,8 +30,10 @@ if (process.argv[2] === 'export' || process.argv[2] === 'import') {
 
 const PORT = Number(process.env.FLYOVER_PORT ?? 5197)
 const origin = `http://localhost:${PORT}`
-const serveOnly = process.argv[2] === '--serve'
-const folder = path.resolve((!serveOnly && process.argv[2]) || process.cwd())
+const openBrowser = (url) => {
+  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open'
+  spawn(cmd, [url], { stdio: 'ignore', detached: true }).unref()
+}
 
 const running = async () => {
   try {
@@ -39,10 +43,14 @@ const running = async () => {
   }
 }
 
-const openBrowser = (url) => {
-  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open'
-  spawn(cmd, [url], { stdio: 'ignore', detached: true }).unref()
+if (process.argv[2] === 'show' || process.argv[2] === 'status') {
+  const { show, status } = await import('./show.mjs')
+  const ctx = { origin, running, openBrowser, flyover: fileURLToPath(import.meta.url) }
+  await (process.argv[2] === 'show' ? show(process.argv.slice(3), ctx) : status(ctx))
 }
+
+const serveOnly = process.argv[2] === '--serve'
+const folder = path.resolve((!serveOnly && process.argv[2]) || process.cwd())
 
 const alreadyRunning = await running()
 if (!alreadyRunning) {

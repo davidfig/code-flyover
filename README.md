@@ -111,6 +111,32 @@ Hovering a file's name shows the comment it opens with, in any of the common lan
 
 Any agent that can run shell commands works: have it run `flyover export`, follow the instructions in the output, and run `flyover import` on the JSON it writes. [`skills/flyover-review/SKILL.md`](skills/flyover-review/SKILL.md) has the steps in plain prose, which you can reuse as a prompt.
 
+## Driving the app
+
+An agent (or a script) can move the open window while you watch: switch the repo, branch, base or starting commit, zoom
+to a file or folder, open one to read, or go to a change card or finding.
+
+```bash
+flyover show                                # the repo you're in, on the branch checked out there
+flyover show --file src/api/routes.ts --read  # zoom to a file and open it full width
+flyover show --head fix-login --base develop
+flyover show --stay --change 2              # keep what's open, go to change card 2
+flyover show --stay --finding 1 --whole     # the first finding, with the whole repo on the map
+flyover status                              # what the window shows now, as JSON
+```
+
+`flyover show --help` lists every option. Every open window, browser tab or desktop app, moves at once. The first to
+finish answers with what it shows now, so the command prints where it landed, or why it couldn't (an unknown branch, or
+a file that's only on the map in the whole repo), and exits with 1 then. If no window is open, it opens one in your
+browser, starting the server first if it isn't running.
+
+The same commands are on the app's local API, for an agent that would rather not shell out:
+
+- `POST /api/view` with `{ path, head, base, since, file, read, change, finding, whole, fit }` (each optional; `path`
+  is a folder whose repo and checked-out branch to open, or give `repo` with its id) answers
+  `{ windows, result: { ok, message, state } }`.
+- `GET /api/view` answers `{ windows, state }`: the window you last used and what it shows.
+
 ## Desktop app
 
 `src-tauri/` wraps the same app in a window of its own (built with Tauri), with a menu bar and File › Open Repo… using the system folder picker. It runs on macOS, Windows and Linux (the Windows and Linux builds are untested so far).

@@ -205,3 +205,58 @@ export interface AnalysisIndexEntry {
   del: number
   findings: Record<Severity, number>
 }
+
+// ---------- driving the open window (server/control.ts, `flyover show`) ----------
+
+/**
+ * What an agent asks the open window to show. Every part is optional; they're applied in this order: the repo and
+ * branch (opened first, waiting for its map), the Changes | Whole repo switch, then one place to go to.
+ */
+export interface ViewCommand {
+  /** a repo's id (GET /api/repos); the server fills it in from `path` */
+  repo?: string
+  /** the branch to review; left out, the one open (or, from `path`, the one checked out there) */
+  head?: string
+  /** what it's compared with; '' for the repo's default */
+  base?: string
+  /** only what changed from this commit on ('uncommitted' for just those); '' for the whole branch */
+  since?: string
+  /** true for the whole repo, false for just the changed files */
+  whole?: boolean
+  /** a file or folder, relative to the repo's top, to zoom to */
+  file?: string
+  /** with `file`: open it full width to read, as a double-click does */
+  read?: boolean
+  /** a change card to zoom to, numbered from 1 as in the panel */
+  change?: number
+  /** a finding to zoom to, numbered from 1 as j / k step through them (the AI review's first) */
+  finding?: number
+  /** the whole map, as the Fit button */
+  fit?: boolean
+}
+
+/** What a window is showing: it tells the server after every move (GET /api/view). */
+export interface ViewState {
+  repo: string
+  repoName: string
+  repoPath: string
+  head: string
+  base: string
+  since: string
+  /** the commit the map is of, once it's made */
+  headSha?: string
+  whole: boolean
+  /** the box zoomed into (the deepest crumb), and the one selected */
+  view?: string
+  selected?: string
+  changes: number
+  findings: number
+}
+
+/** How a window answered a command. */
+export interface ViewResult {
+  ok: boolean
+  /** what went wrong, or a note on what it did instead */
+  message?: string
+  state?: ViewState
+}
