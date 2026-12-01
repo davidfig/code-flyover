@@ -1,5 +1,5 @@
 // CHANGELOG.md as HTML, for What's New in the app (web/whatsNew.ts) and the changelog page on the site
-// (scripts/changelog-page.ts). Reads only the Markdown the changelog uses: `## version - date` releases, `###` kinds of
+// (scripts/site-pages.ts). Reads only the Markdown the changelog uses: `## version - date` releases, `###` kinds of
 // change, `- ` bullets (continued by indented lines), paragraphs, **bold**, `code` and [links](url). The title and the
 // note on how to keep the file (everything before the first `##`) are left out.
 

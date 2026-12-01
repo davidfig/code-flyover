@@ -9,8 +9,8 @@
     "test": "node --import tsx --test test/*.test.ts",
     "analyze": "tsx analyzer/cli.ts",
     "app": "node bin/flyover.mjs",
-    "changelog:site": "tsx scripts/changelog-page.ts",
-    "deploy:site": "npm run changelog:site && cf deploy ./site"
+    "site:pages": "tsx scripts/site-pages.ts",
+    "deploy:site": "npm run site:pages && cf deploy ./site"
   },
   "license": "MIT",
   "repository": "github:davidfig/code-flyover",

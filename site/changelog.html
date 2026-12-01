@@ -8,7 +8,7 @@
 <meta property="og:title" content="Code Flyover changelog">
 <meta property="og:url" content="https://codeflyover.app/changelog">
 <link rel="icon" href="icon.png">
-<!-- Made by scripts/changelog-page.ts from CHANGELOG.md. Edit that file, not this one. -->
+<!-- Made by scripts/site-pages.ts from CHANGELOG.md. Edit that file, not this one. -->
 <style>
 :root{
   --bg:#f3f0e8; --panel:#fbfaf6; --ink:#2b2a27; --muted:#6f6a5d; --line:#ddd7ca;
@@ -86,9 +86,14 @@ footer a{color:var(--muted)}
 footer .r{margin-left:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr;gap:24px}nav a.l.hide{display:none}section{padding:52px 0}}
 
-.log{max-width:760px;padding:40px 0 72px}
-.log h1{font-size:clamp(30px,5vw,44px);margin:0 0 10px;max-width:none;text-align:left}
-.log .lead{margin:0 0 24px;text-align:left}
+.doc{max-width:760px;padding:40px 0 72px}
+.doc h1{font-size:clamp(30px,5vw,44px);margin:0 0 10px;max-width:none;text-align:left}
+.doc .lead{margin:0 0 24px;text-align:left}
+.doc .updated{margin:0 0 18px;color:var(--muted);font-size:15px}
+.doc h2{font-size:24px;letter-spacing:-.01em;margin:36px 0 8px;padding-top:28px;border-top:1px solid var(--line)}
+.doc h3{font-size:18px;margin:22px 0 6px}
+.doc ul{margin:6px 0;padding-left:22px}
+.doc li{margin:8px 0}
 .release{padding:28px 0;border-top:1px solid var(--line)}
 .release h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 8px;font-size:24px;letter-spacing:-.01em}
 .release time{font-size:15px;font-weight:400;color:var(--muted)}
@@ -96,7 +101,7 @@ footer .r{margin-left:auto}
 .release p{margin:8px 0}
 .release ul{margin:6px 0;padding-left:22px}
 .release li{margin:6px 0}
-.release code,.log .lead code{font:.88em var(--mono);padding:1px 5px;border-radius:5px;background:var(--panel);border:1px solid var(--line)}
+.doc code{font:.88em var(--mono);padding:1px 5px;border-radius:5px;background:var(--panel);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -106,7 +111,7 @@ footer .r{margin-left:auto}
     <a class="l" href="/#download">Download</a>
     <a class="l" href="https://github.com/davidfig/code-flyover">GitHub</a>
   </nav>
-  <main class="log">
+  <main class="doc">
     <h1>Changelog</h1>
     <p class="lead">What changed in each release. The app shows the same list under <strong>What’s New</strong>, and updates itself when a new release is out.</p>
 <section class="release" id="v0.1.10"><h3>Version 0.1.10 <time datetime="2026-11-30">30 November 2026</time></h3>
@@ -157,6 +162,8 @@ footer .r{margin-left:auto}
     <span>© 2026 David Figatner · MIT licensed</span>
     <a href="https://github.com/davidfig/code-flyover">GitHub</a>
     <a href="/changelog">Changelog</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
     <span class="r">codeflyover.app</span>
   </footer>
 </div>

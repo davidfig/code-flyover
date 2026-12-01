@@ -2,7 +2,7 @@
 
 What changed in each release of Code Flyover. The newest release is at the top.
 
-This file is the one source: the app shows it under What's New, and `npm run changelog:site` turns it into
+This file is the one source: the app shows it under What's New, and `npm run site:pages` turns it into
 codeflyover.app/changelog. Add a line under Unreleased as you go; on a release, rename Unreleased to the new version and
 its date and start a fresh Unreleased above it.
 
