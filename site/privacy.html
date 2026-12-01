@@ -113,7 +113,7 @@ footer .r{margin-left:auto}
   </nav>
   <main class="doc">
     <h1>Privacy policy</h1>
-    <p class="updated">Last updated November 30, 2026</p>
+    <p class="updated">Last updated December 1, 2026</p>
     <p class="lead">The short version: Code Flyover runs on your computer and reads your code there. There is no Code Flyover server, so your code, your repositories and your reviews are never sent to us. We don't collect analytics, telemetry or crash reports, and there are no ads.</p>
 
     <h2>Who we are</h2>
@@ -131,6 +131,7 @@ footer .r{margin-left:auto}
     <ul>
       <li><strong>GitHub, to check for updates.</strong> The desktop app checks GitHub Releases for a new version when it starts and every six hours, and downloads it from there. GitHub sees your IP address. None of your code is part of this.</li>
       <li><strong>Your repository's remote, only if you ask.</strong> If you turn on Settings &rsaquo; Window &rsaquo; Pull request numbers (off by default), the app asks the GitHub remote of each repository you open for its pull request numbers, through git and the sign-in git already uses. That tells GitHub which repository you're looking at, which it already knows from your pushes. No code is sent.</li>
+      <li><strong>The pull request you open in the GitHub pane.</strong> When you open the GitHub pane, the app asks GitHub for the open branch's pull request (its description, comments, reviews and checks) through the GitHub CLI and the sign-in it already has, and your browser loads the avatars and images in it from GitHub. No code is sent.</li>
       <li><strong>Nothing else.</strong> The app doesn't contact any Code Flyover server, because there isn't one.</li>
     </ul>
 

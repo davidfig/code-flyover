@@ -347,7 +347,7 @@ ol.changes-list { list-style: none; margin: 0; padding: 0; }
 #kindsPop .picker-row.none:hover { background: none; }
 
 /* Toasts (updates.ts): bottom right, above the map. */
-#toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+#toasts { position: fixed; right: calc(16px + var(--gh-right, 0px)); bottom: 16px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
 .toast {
   display: flex; align-items: center; gap: 10px; max-width: min(420px, calc(100vw - 32px)); padding: 9px 10px 9px 14px;
   font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
@@ -357,3 +357,79 @@ ol.changes-list { list-style: none; margin: 0; padding: 0; }
 .toast-action { font: inherit; padding: 4px 10px; color: white; background: var(--select); border: 0; border-radius: 6px; cursor: pointer; white-space: nowrap; }
 .toast-close { font: inherit; font-size: 16px; line-height: 1; padding: 0 4px; color: var(--muted); background: none; border: 0; cursor: pointer; }
 .toast-close:hover { color: var(--ink); }
+
+/* The GitHub pane (github.ts): the branch's pull request, docked right of the side panel or left of the map (.left). */
+header button[aria-pressed="true"] { background: var(--bg); border-color: #c9c2b2; }
+#gh { flex: none; width: 560px; display: flex; flex-direction: column; min-width: 0; background: var(--panel); border-left: 1px solid var(--line); font-size: 13px; }
+#gh.left { border-left: 0; border-right: 1px solid var(--line); }
+#gh[hidden], #gh-splitter[hidden] { display: none; }
+#gh .gh-bar { flex: none; display: flex; align-items: center; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--line); font-size: 12px; }
+#gh .gh-bar button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
+#gh .gh-bar button:hover { background: var(--bg); color: var(--ink); }
+#gh.loading .gh-reload svg { animation: gh-spin 0.8s linear infinite; }
+@keyframes gh-spin { to { transform: rotate(360deg); } }
+#gh .gh-title { flex: 1; min-width: 0; margin: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 600; }
+#gh .gh-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px 24px; outline: none; line-height: 1.5; }
+#gh a { color: var(--select); text-decoration: none; }
+#gh a:hover { text-decoration: underline; }
+#gh .gh-dim { color: var(--muted); font-weight: normal; }
+#gh .gh-empty { padding: 24px 8px; text-align: center; color: var(--muted); }
+#gh .gh-go { display: inline-block; margin-top: 4px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); }
+#gh .gh-go:hover { text-decoration: none; border-color: #c9c2b2; }
+#gh .gh-head h2 { margin: 0 0 6px; font-size: 16px; line-height: 1.3; }
+#gh .gh-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+#gh .gh-meta b { color: var(--ink); font-weight: 600; }
+#gh .gh-meta code { font-size: 11px; padding: 1px 5px; border-radius: 4px; background: var(--bg); color: var(--ink); }
+#gh .gh-state { padding: 1px 8px; border-radius: 10px; color: white; font-weight: 600; margin-right: 2px; }
+#gh .gh-state.open { background: #1f883d; }
+#gh .gh-state.draft { background: #6e7781; }
+#gh .gh-state.merged { background: #8250df; }
+#gh .gh-state.closed { background: #cf222e; }
+#gh .gh-add { color: var(--added); font-weight: 600; }
+#gh .gh-del { color: var(--deleted); font-weight: 600; }
+#gh .gh-av { width: 20px; height: 20px; border-radius: 50%; vertical-align: middle; display: inline-block; background: var(--line); flex: none; }
+#gh .gh-mark { font-weight: 600; }
+#gh .gh-mark.pass { color: #1f883d; }
+#gh .gh-mark.fail { color: #cf222e; }
+#gh .gh-mark.pending { color: #9a6700; }
+#gh .gh-mark.neutral, #gh .gh-mark.skip { color: var(--muted); }
+#gh .gh-checks { margin: 10px 0; border: 1px solid var(--line); border-radius: 6px; background: white; }
+#gh .gh-checks summary { padding: 6px 10px; cursor: pointer; }
+#gh .gh-checks ul { list-style: none; margin: 0; padding: 4px 10px 8px; border-top: 1px solid var(--line); }
+#gh .gh-checks li { padding: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gh .gh-conv h3 { margin: 18px 0 8px; font-size: 13px; padding-top: 12px; border-top: 1px solid var(--line); }
+#gh .gh-card { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 6px; background: white; padding: 8px 10px; }
+#gh .gh-card.review.approved { border-left: 3px solid #1f883d; }
+#gh .gh-card.review.changes_requested { border-left: 3px solid #cf222e; }
+#gh .gh-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; }
+#gh .gh-card-head b { color: var(--ink); }
+#gh .gh-card .gh-md { margin: 4px 0 6px 25px; }
+#gh .gh-when { color: var(--muted); }
+#gh .gh-thread.resolved { opacity: 0.7; }
+#gh .gh-thread-head { display: flex; align-items: center; gap: 6px; margin: -2px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+#gh .gh-file { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 4px; margin-left: -4px; border: 0; border-radius: 4px; background: none; color: var(--select); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+#gh .gh-file:hover { background: var(--bg); }
+#gh .gh-file span { color: var(--muted); }
+#gh .gh-tag { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); }
+#gh .gh-foot { margin: 6px 0 0; }
+/* GitHub's rendering of Markdown */
+#gh .gh-md { overflow-wrap: anywhere; }
+#gh .gh-md > :first-child { margin-top: 0; }
+#gh .gh-md > :last-child { margin-bottom: 0; }
+#gh .gh-md p, #gh .gh-md ul, #gh .gh-md ol, #gh .gh-md pre, #gh .gh-md blockquote, #gh .gh-md table, #gh .gh-md details { margin: 0 0 8px; }
+#gh .gh-md ul, #gh .gh-md ol { padding-left: 22px; }
+#gh .gh-md h1, #gh .gh-md h2, #gh .gh-md h3, #gh .gh-md h4 { font-size: 14px; margin: 12px 0 6px; }
+#gh .gh-md h1, #gh .gh-md h2 { font-size: 15px; }
+#gh .gh-md code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 4px; border-radius: 4px; background: var(--bg); }
+#gh .gh-md pre { padding: 8px 10px; overflow: auto; border-radius: 6px; background: var(--bg); }
+#gh .gh-md pre code { padding: 0; background: none; }
+#gh .gh-md blockquote { padding: 0 10px; border-left: 3px solid var(--line); color: var(--muted); }
+#gh .gh-md img { max-width: 100%; height: auto; }
+#gh .gh-md table { border-collapse: collapse; display: block; overflow: auto; }
+#gh .gh-md th, #gh .gh-md td { border: 1px solid var(--line); padding: 3px 8px; }
+#gh .gh-md hr { border: 0; border-top: 1px solid var(--line); }
+#gh .gh-md li > input[type=checkbox] { margin: 0 4px 0 -18px; vertical-align: middle; }
+#gh-splitter { flex: none; width: 6px; margin: 0 -3px; position: relative; z-index: 6; cursor: col-resize; touch-action: none; }
+#gh-splitter::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: transparent; transition: background 0.12s; }
+#gh-splitter:hover::after, #gh-splitter.dragging::after, #gh-splitter:focus-visible::after { background: var(--select); }
+#gh-splitter:focus-visible { outline: none; }

@@ -15,7 +15,7 @@ interface Toast {
 }
 
 /** A toast in the bottom right corner. `sticky` ones stay until dismissed (with a ×); the rest go after `ms`. */
-function toast(text: string, opts: { sticky?: boolean; ms?: number; kind?: 'error'; action?: { label: string; run: () => void } } = {}): Toast {
+export function toast(text: string, opts: { sticky?: boolean; ms?: number; kind?: 'error'; action?: { label: string; run: () => void } } = {}): Toast {
   let stack = document.getElementById('toasts')
   if (!stack) {
     stack = document.createElement('div')

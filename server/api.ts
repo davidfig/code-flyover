@@ -1,13 +1,15 @@
 // The app's local API: which repos you've added, their branches, analyses made on demand, and the AI change
 // descriptions and reviews an outside AI saved (`flyover import`). It never calls a model. Served by Vite (vite.config.ts), both for `npm run dev` and for
 // the `flyover` command (bin/flyover.mjs). Everything is read from git commits on this machine, except pull request
-// numbers (server/prs.ts), which the page asks for only when that setting is on.
+// numbers (server/prs.ts), which the page asks for only when that setting is on or you open the GitHub pane.
 //
 // GET    /api/repos                                   the repos you've added
 // POST   /api/repos      { path }                     add one (any folder inside a git repo)
 // DELETE /api/repos?repo=<id>                         forget one (nothing in the repo is touched)
 // GET    /api/branches?repo=<id>                      its local branches, newest first, and the default base
 // GET    /api/prs?repo=<id>                           its branches' GitHub pull request numbers (asks GitHub, through git)
+// GET    /api/github?repo=<id>&head=<ref>&base=<ref>   the branch's pull request (through the GitHub CLI), or where to open one
+// POST   /api/open   { url }                          open a web page in the system's browser (the desktop app's GitHub pane)
 // GET    /api/analysis?repo=<id>&head=<ref>&base=<ref> the analysis (made now, or from memory), with saved descriptions and review
 //        &since=<commit|uncommitted>                  (analysis and commits) only what the branch did from that commit on
 // GET    /api/texts?repo=<id>&sha=<commit>            the text of every file the map can show at that commit (Whole repo)
@@ -26,7 +28,7 @@
 // (AI-written, so they're kept; analyses take about a second, so they're only kept in memory). Descriptions and
 // reviews can also come from an outside AI, through `flyover export` and `import` (server/review-cli.ts).
 
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -37,7 +39,7 @@ import { analyze, onMap } from '../analyzer/analyze.ts'
 import { branchCommits, listFiles, readFiles, snapshot, startBefore, type BranchCommit } from '../analyzer/git.ts'
 import { folderComments, openingComments } from './headers.ts'
 import { notesAt } from './notes.ts'
-import { pullNumbers } from './prs.ts'
+import { githubInfo, pullNumbers } from './prs.ts'
 import * as view from './control.ts'
 import type { Analysis, ChangeSet, Review, ViewCommand, ViewResult, ViewState } from '../shared/types.ts'
 
@@ -501,6 +503,13 @@ function viewCommand(b: Record<string, unknown>): ViewCommand {
   return cmd
 }
 
+/** Opens a web page in the system's browser. */
+function openInBrowser(url: string) {
+  const [cmd, args] =
+    process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', url]] : ['xdg-open', [url]]
+  execFile(cmd, args as string[], (e) => e && console.error(`Couldn't open ${url}: ${e.message}`))
+}
+
 /** Handles /api/* (the URL's path after /api). */
 export async function handle(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url ?? '/', 'http://localhost')
@@ -561,6 +570,19 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
     if (route === 'GET /prs') {
       const repo = repoById(q.get('repo'))
       return send(200, await pullNumbers(repo.path, branches(repo).branches))
+    }
+    if (route === 'GET /github') {
+      const repo = repoById(q.get('repo'))
+      const head = need(q.get('head'), 'head')
+      return send(200, await githubInfo(repo.path, branches(repo).branches.find((b) => b.name === head), head, q.get('base') ?? defaultBase(repo.path)))
+    }
+    // A link from the GitHub pane, in the desktop app, whose window has no tabs: opened in the system's browser.
+    if (route === 'POST /open') {
+      fromApp(req, true)
+      const link = new URL(need((await body(req)).url, 'url'))
+      if (link.protocol !== 'https:' && link.protocol !== 'http:') throw new HttpError(400, 'Only web pages open')
+      openInBrowser(link.href)
+      return send(200, {})
     }
     if (route === 'GET /analysis') {
       const repo = repoById(q.get('repo'))

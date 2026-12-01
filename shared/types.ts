@@ -260,3 +260,74 @@ export interface ViewResult {
   message?: string
   state?: ViewState
 }
+
+// ---------- the GitHub pane (server/prs.ts githubInfo, web/github.ts) ----------
+
+export interface GhUser {
+  login: string
+  avatar?: string
+  url?: string
+}
+
+/** A comment, review or reply. `html` is GitHub's own rendering of its Markdown (sanitized again by the page). */
+export interface GhComment {
+  author: GhUser
+  at: string
+  html: string
+  url: string
+}
+
+export interface GhReview extends GhComment {
+  /** APPROVED, CHANGES_REQUESTED, COMMENTED, DISMISSED or PENDING */
+  state: string
+}
+
+/** Review comments on one place in a file: the first and its replies. */
+export interface GhThread {
+  path: string
+  line?: number
+  resolved: boolean
+  outdated: boolean
+  comments: GhComment[]
+}
+
+export interface GhCheck {
+  name: string
+  state: 'pass' | 'fail' | 'pending' | 'skip' | 'neutral'
+  url?: string
+  text?: string
+}
+
+export interface GitHubPull {
+  number: number
+  title: string
+  url: string
+  state: 'OPEN' | 'CLOSED' | 'MERGED'
+  draft: boolean
+  author: GhUser
+  createdAt: string
+  html: string
+  base: string
+  head: string
+  additions: number
+  deletions: number
+  changedFiles: number
+  /** APPROVED, CHANGES_REQUESTED or REVIEW_REQUIRED; absent when the repo asks for no reviews */
+  reviewDecision?: string
+  checks: GhCheck[]
+  comments: GhComment[]
+  reviews: GhReview[]
+  threads: GhThread[]
+}
+
+/** The open branch on GitHub (GET /api/github). */
+export interface GitHubInfo {
+  /** where "Open on GitHub" goes: the pull request, else where one would be opened, else the branch or the repo */
+  url: string
+  /** what `url` is */
+  kind: 'pull' | 'compare' | 'tree' | 'repo'
+  /** the pull request, read through the GitHub CLI */
+  pull?: GitHubPull
+  /** why the pull request couldn't be read (no GitHub CLI, not signed in), when there is one */
+  error?: string
+}

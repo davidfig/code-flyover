@@ -7,13 +7,18 @@ import { DEFS, LAYOUT_KEYS, onSettingsChange, settings, SHORTCUT_KEYS, update, t
 import { loadSettings } from './settingsStore.ts'
 import { openSettings } from './settingsDialog.ts'
 import { openWhatsNew } from './whatsNew.ts'
-import { checkForUpdates, installUpdates, type TauriUpdates } from './updates.ts'
+import { checkForUpdates, installUpdates, toast, type TauriUpdates } from './updates.ts'
+import { setupGitHub, type GitHubPane } from './github.ts'
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T
 
 
 let analysis: Analysis
 let map: ZoomMap
+/** The GitHub pane (github.ts), made in main(). */
+let github: GitHubPane
+/** The branch the GitHub pane last showed: it follows the one that's open. */
+let githubOf = ''
 let activeFinding = -1
 const PANEL_MIN = 260
 
@@ -277,6 +282,11 @@ async function route() {
   if (location.hash !== hash || routing !== mine) return
   for (const done of routeWaiters.splice(0)) done()
   reportView()
+  const of = current ? `${current.repo.id} ${current.head} ${current.base}` : ''
+  if (of !== githubOf) {
+    githubOf = of
+    github.branchChanged()
+  }
 }
 
 /** Opens what the URL's hash names, filling in a repo and branch if it leaves them out. */
@@ -603,7 +613,7 @@ function settingsChanged(changed: SettingKey[]) {
     syncScope()
     void fillWholeRepoText()
   }
-  const rest = changed.filter((k) => !show.includes(k) && k !== 'panelWidth' && k !== 'panelTextPx' && k !== 'tipTextPx' && k !== 'showPrs' && !SHORTCUT_KEYS.includes(k))
+  const rest = changed.filter((k) => !show.includes(k) && k !== 'panelWidth' && k !== 'panelTextPx' && k !== 'tipTextPx' && k !== 'showPrs' && k !== 'githubWidth' && k !== 'githubLeft' && !SHORTCUT_KEYS.includes(k))
   if (changed.some((k) => SHORTCUT_KEYS.includes(k))) syncShortcuts()
   if (rest.length) map.settingsChanged(rest, rest.some((k) => LAYOUT_KEYS.includes(k)))
   if (changed.includes('liveCheckSeconds')) startLiveChecks()
@@ -694,6 +704,20 @@ function startLiveChecks() {
 async function main() {
   await loadSettings()
   setupSplitter()
+  github = setupGitHub({
+    target: () => {
+      if (!current?.head) return Promise.reject(new Error('Open a branch to see its pull request.'))
+      const p = new URLSearchParams({ repo: current.repo.id, head: current.head })
+      if (current.base) p.set('base', current.base)
+      return api(`/api/github?${p}`)
+    },
+    showFile: (path) => showFile(path, false),
+    // The desktop app's window has nowhere to open a new tab: the server hands the link to the system's browser.
+    openUrl: (url) => (tauri ? void api('/api/open', { method: 'POST', body: JSON.stringify({ url }) }).catch((e) => toast(String(e.message ?? e), { kind: 'error' })) : void window.open(url, '_blank', 'noopener')),
+    onToggle: (open) => $('#githubBtn').setAttribute('aria-pressed', String(open)),
+    error: (text) => toast(text, { kind: 'error', ms: 7000 }),
+  })
+  $('#githubBtn').onclick = () => github.toggle()
   map = new ZoomMap($('#map'), {
     onView: (level, trail) => showView(level, trail),
     onChange: (i) => goToChange(i),
@@ -725,6 +749,7 @@ async function main() {
       else if (payload === 'show-tests') toggleKind('showTests')
       else if (payload === 'show-locales') toggleKind('showLocales')
       else if (payload === 'show-docs') toggleKind('showDocs')
+      else if (payload === 'github') github.toggle()
       else if (payload === 'update-branch') {
         branchList = null // read the branches again too
         route()
@@ -811,6 +836,7 @@ function runShortcut(command: SettingKey) {
     keyDocs: () => toggleKind('showDocs'),
     keyTests: () => toggleKind('showTests'),
     keyLocales: () => toggleKind('showLocales'),
+    keyGitHub: () => github.toggle(),
   }
   commands[command]?.()
 }
@@ -819,6 +845,8 @@ function runShortcut(command: SettingKey) {
 function syncShortcuts() {
   const whole = settings.keyWholeRepo ? ` (${shortcutLabel(settings.keyWholeRepo)})` : ''
   for (const b of scopeButtons()) b.title = (b.dataset.whole === '1' ? 'Every file in the repo' : 'Only the files the branch changes') + whole
+  const gh = settings.keyGitHub ? ` (${shortcutLabel(settings.keyGitHub)})` : ''
+  $('#githubBtn').title = 'Show the branch’s pull request beside the map' + gh
   const keys = { showCode: settings.keyCode, showDocs: settings.keyDocs, showTests: settings.keyTests, showLocales: settings.keyLocales }
   for (const input of kindInputs()) {
     const kbd = input.closest('label')!.querySelector('kbd')!

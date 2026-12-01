@@ -1,4 +1,4 @@
-//! The menu bar. The app's own items (Settings, What's New, Check for Updates, Open Repo, Whole Repo, Code, Docs, Tests, Translations, Fit Map, Update Branch) send their id to the page as the
+//! The menu bar. The app's own items (Settings, What's New, Check for Updates, Open Repo, Whole Repo, Code, Docs, Tests, Translations, Fit Map, Update Branch, GitHub Pane) send their id to the page as the
 //! `native-menu` event (lib.rs), which runs them, except Install Claude Code Skill…, which lib.rs runs itself
 //! (install.rs); the rest are system items.
 
@@ -68,6 +68,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 &PredefinedMenuItem::separator(app)?,
                 &item("whole-map", "Fit Map", "CmdOrCtrl+0")?,
                 &item("update-branch", "Update Branch", "CmdOrCtrl+R")?,
+                &MenuItemBuilder::with_id("github", "GitHub Pane").build(app)?,
                 &PredefinedMenuItem::fullscreen(app, None)?,
             ],
         )?;
@@ -102,6 +103,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 &PredefinedMenuItem::separator(app)?,
                 &item("whole-map", "Fit Map", "CmdOrCtrl+0")?,
                 &item("update-branch", "Update Branch", "CmdOrCtrl+R")?,
+                &MenuItemBuilder::with_id("github", "GitHub Pane").build(app)?,
                 &item("fullscreen", "Toggle Full Screen", "F11")?,
             ],
         )?;

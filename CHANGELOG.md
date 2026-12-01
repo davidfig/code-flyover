@@ -8,6 +8,13 @@ its date and start a fresh Unreleased above it.
 
 ## Unreleased
 
+### Added
+
+- A GitHub pane beside the map, docked on the left or the right, with the branch's pull request: its state, checks,
+  description and conversation, review comments included (click one's file name to go to that file on the map). Open
+  it with G, the header's GitHub button or View > GitHub Pane. It's read through the GitHub CLI (`gh`, signed in), and
+  works the same in a browser tab and in the app. Without a pull request it links to where you'd open one.
+
 ## 0.1.10 - 2026-11-30
 
 ### Added
