@@ -8,6 +8,8 @@ its date and start a fresh Unreleased above it.
 
 ## Unreleased
 
+## 0.1.11 - 2026-12-01
+
 ### Added
 
 - A GitHub pane beside the map, docked on the left or the right, with the branch's pull request: its state, checks,
